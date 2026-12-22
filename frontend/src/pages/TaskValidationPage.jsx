@@ -196,8 +196,13 @@ export default function TaskValidationPage() {
     }
   }
   
-  const calculateCredits = (baseValue, score) => {
+  const calculateCredits = (baseValue, score, taskType) => {
     const percentages = { 1: 0.1, 2: 0.6, 3: 1.0 }
+    if (taskType === 'obligatory') {
+      // Tarea obligatoria: se resta la parte NO completada
+      if (score === 3) return 0
+      return -Math.round(baseValue * (1 - percentages[score]))
+    }
     return Math.round(baseValue * percentages[score])
   }
   
@@ -430,25 +435,33 @@ export default function TaskValidationPage() {
             
             <div className="mb-4">
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Puntuación (1=10%, 2=60%, 3=100%)
+                {selectedItem.task?.task_type === 'obligatory'
+                  ? 'Puntuación de completado (1=10%, 2=60%, 3=100%) — obligatoria: se resta la parte no completada'
+                  : 'Puntuación (1=10%, 2=60%, 3=100%)'}
               </label>
               <div className="grid grid-cols-3 gap-2">
-                {[1, 2, 3].map((score) => (
-                  <button
-                    key={score}
-                    onClick={() => setValidationScore(score)}
-                    className={`p-3 rounded-lg border-2 transition-colors ${
-                      validationScore === score
-                        ? 'border-blue-500 bg-blue-50'
-                        : 'border-gray-300 hover:border-gray-400'
-                    }`}
-                  >
-                    <div className="text-2xl font-bold">{score}</div>
-                    <div className="text-xs text-gray-600">
-                      {calculateCredits(selectedItem.task?.base_value, score)} créditos
-                    </div>
-                  </button>
-                ))}
+                {[1, 2, 3].map((score) => {
+                  const credits = calculateCredits(selectedItem.task?.base_value, score, selectedItem.task?.task_type)
+                  const isObligatory = selectedItem.task?.task_type === 'obligatory'
+                  return (
+                    <button
+                      key={score}
+                      onClick={() => setValidationScore(score)}
+                      className={`p-3 rounded-lg border-2 transition-colors ${
+                        validationScore === score
+                          ? 'border-blue-500 bg-blue-50'
+                          : 'border-gray-300 hover:border-gray-400'
+                      }`}
+                    >
+                      <div className="text-2xl font-bold">{score}</div>
+                      <div className={`text-xs font-medium ${credits < 0 ? 'text-red-600' : 'text-gray-600'}`}>
+                        {isObligatory && score === 3
+                          ? 'Sin penalización'
+                          : `${credits > 0 ? '+' : ''}${credits} créditos`}
+                      </div>
+                    </button>
+                  )
+                })}
               </div>
             </div>
             
