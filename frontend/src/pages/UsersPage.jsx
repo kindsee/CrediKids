@@ -517,8 +517,8 @@ export default function UsersPage() {
                                 )}
                               </div>
                               <div className="text-right ml-4">
-                                <span className="text-lg font-bold text-green-600">
-                                  +{completion.credits_awarded || 0}
+                                <span className={`text-lg font-bold ${(completion.credits_awarded || 0) < 0 ? 'text-red-600' : 'text-green-600'}`}>
+                                  {(completion.credits_awarded || 0) < 0 ? '' : '+'}{completion.credits_awarded || 0}
                                 </span>
                                 <p className="text-xs text-gray-500">
                                   Score: {completion.validation_score || 'N/A'}/3

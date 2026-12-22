@@ -452,7 +452,9 @@ def validate_task(completion_id):
     completion.validation_notes = data.get('validation_notes', '')
     
     # Calcular créditos según validación
-    credits = completion.calculate_credits(task.base_value)
+    # Para tareas obligatorias se devuelve una penalización (valor negativo)
+    # proporcional a la parte no completada
+    credits = completion.calculate_credits(task.base_value, task.task_type)
     
     completion.credits_awarded = credits
     
@@ -464,8 +466,13 @@ def validate_task(completion_id):
     user = User.query.get(completion.user_id)
     admin = User.query.get(admin_id)
     
-    # Los créditos se SUMAN al USUARIO que completó la tarea
-    user.add_credits(credits)
+    # Aplicar el resultado al usuario que completó la tarea:
+    # - Tareas estándar/especiales: los créditos se SUMAN al usuario
+    # - Tareas obligatorias: se RESTA la penalización proporcional
+    if credits > 0:
+        user.add_credits(credits)
+    elif credits < 0:
+        user.subtract_credits(abs(credits))
     
     db.session.commit()
     
@@ -495,6 +502,11 @@ def reset_task_assignment(assignment_id):
                 user = User.query.get(assignment.user_id)
                 if user:
                     user.subtract_credits(completion.credits_awarded)
+            elif completion.credits_awarded and completion.credits_awarded < 0:
+                # Devolver la penalización aplicada (tarea obligatoria)
+                user = User.query.get(assignment.user_id)
+                if user:
+                    user.add_credits(abs(completion.credits_awarded))
             
             db.session.delete(completion)
         

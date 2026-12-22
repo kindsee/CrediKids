@@ -224,8 +224,10 @@ export default function TasksPage() {
                         <p className="text-gray-600 text-sm">{task.task?.description}</p>
                         {task.completion && (
                           <div className="mt-2">
-                            <p className="text-green-600 font-medium">
-                              Créditos ganados: {task.completion.credits_awarded}
+                            <p className={`font-medium ${(task.completion.credits_awarded || 0) < 0 ? 'text-red-600' : 'text-green-600'}`}>
+                              {(task.completion.credits_awarded || 0) < 0
+                                ? `Penalización aplicada: ${task.completion.credits_awarded}`
+                                : `Créditos ganados: ${task.completion.credits_awarded}`}
                             </p>
                             {task.completion.validation_score && (
                               <p className="text-sm text-gray-600">
